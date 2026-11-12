@@ -1,9 +1,0 @@
-.metadata/
-Debug/
-CMSIS/
-STM32H7xx_HAL_Driver/
-Startup/
-.settings
-*.launch
-.project
-.mxproject
