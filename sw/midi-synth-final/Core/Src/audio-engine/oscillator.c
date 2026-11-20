@@ -155,7 +155,7 @@ static void generate_triangle(Oscillator *osc, float *output_buffer)
 /*** PUBLIC API ***/
 void Oscillator_Init(Oscillator *osc) {
 	/* Waveform parameters*/
-	osc->type = OSC_SINE;
+	osc->type = OSC_SAW;
 	osc->amplitude = 1.0f;
 	osc->pulse_width = 0.5f;
 

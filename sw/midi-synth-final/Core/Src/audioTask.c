@@ -9,6 +9,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "audio_engine.h"
+#include "midi_queue.h"
 
 extern SAI_HandleTypeDef hsai_BlockA1;
 
@@ -30,14 +31,14 @@ static int32_t float_to_int32(float sample)
 	return (int32_t)(sample * FULL_SCALE_32BIT);
 }
 
-/* TODO: MIDI step
+/* Apply all MIDI events that arrived since the last block.
+ * At most MIDI_QUEUE_LENGTH per block, so time per block stays bounded. */
 static void process_midi_events(void)
 {
-	midi_event_t event;
-	for (uint32_t i = 0; i < MAX_MIDI_EVENTS_PER_BLOCK && midi_event_queue_pop(&event); i++)
-		AudioEngine_ProcessMidi(&engine, &event);
+	MidiEvent event;
+	for (uint32_t i = 0; i < MIDI_QUEUE_LENGTH && MidiQueue_Pop(&event); i++)
+		AudioEngine_ProcessMIDI(&engine, &event);
 }
-*/
 
 /* Fill one half of sai_buffer */
 static void render_block(int32_t *output)
@@ -58,7 +59,6 @@ void audio_task_entry(void *argument)
 	audio_task_handle = xTaskGetCurrentTaskHandle();
 
 	AudioEngine_Init(&engine);
-	AudioEngine_NoteOn(&engine, 71, 100); // test: A4 without MIDI
 
 	// sai_buffer is zero (silence) at start; size is counted in 32-bit words
 	HAL_SAI_Transmit_DMA(&hsai_BlockA1, (uint8_t *)sai_buffer,
@@ -69,7 +69,7 @@ void audio_task_entry(void *argument)
 		uint32_t free_half;		// 0 = first half, 1 = second half
 		xTaskNotifyWait(0, 0, &free_half, portMAX_DELAY);
 
-		//process_midi_events(); // TODO: MIDI step
+		process_midi_events();
 		render_block(&sai_buffer[free_half * AUDIO_BLOCK_SIZE * AUDIO_NUM_CHANNELS]);
 	}
 }

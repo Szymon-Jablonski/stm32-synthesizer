@@ -22,6 +22,7 @@
 #include "stm32h7xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "tusb.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -191,6 +192,6 @@ void TIM6_DAC_IRQHandler(void)
 /* USER CODE BEGIN 1 */
 void OTG_HS_IRQHandler(void)
 {
-
+	tuh_int_handler(BOARD_TUH_RHPORT);
 }
 /* USER CODE END 1 */

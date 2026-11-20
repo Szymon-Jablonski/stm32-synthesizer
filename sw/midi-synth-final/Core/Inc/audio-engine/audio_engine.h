@@ -10,7 +10,7 @@
 
 #include "voice.h"
 #include "config.h"
-//#include "midi_parser.h"
+#include "midi_event.h"
 
 typedef struct {
 	Voice voices[AUDIO_NUM_VOICES];
@@ -25,7 +25,7 @@ typedef struct {
 void AudioEngine_Init(AudioEngine *engine);
 
 //Methods
-//void AudioEngine_ProcessMIDI(AudioEngine *engine, midi_event_t *midi_event); // TODO: MIDI step
+void AudioEngine_ProcessMIDI(AudioEngine *engine, const MidiEvent *event);
 void AudioEngine_NoteOn(AudioEngine *engine, uint8_t midi_note, uint8_t velocity);
 void AudioEngine_NoteOff(AudioEngine *engine, uint8_t midi_note);
 void AudioEngine_AllNotesOff(AudioEngine *engine);

@@ -44,22 +44,20 @@ void AudioEngine_Init(AudioEngine *engine)
 	engine->note_on_count = 0;
 }
 
-/* TODO: MIDI step
-void AudioEngine_ProcessMIDI(AudioEngine *engine, midi_event_t *midi_event)
+void AudioEngine_ProcessMIDI(AudioEngine *engine, const MidiEvent *event)
 {
-	switch (midi_event->type)
+	switch (event->type)
 	{
-		case MIDI_EVENT_NOTE_ON:
-			AudioEngine_NoteOn(engine, midi_event->data1, midi_event->data2);
+		case MIDI_NOTE_ON:
+			AudioEngine_NoteOn(engine, event->data1, event->data2);
 			break;
-		case MIDI_EVENT_NOTE_OFF:
-			AudioEngine_NoteOff(engine, midi_event->data1);
+		case MIDI_NOTE_OFF:
+			AudioEngine_NoteOff(engine, event->data1);
 			break;
 		default:
 			break;
 	}
 }
-*/
 
 void AudioEngine_NoteOn(AudioEngine *engine, uint8_t midi_note, uint8_t velocity)
 {
