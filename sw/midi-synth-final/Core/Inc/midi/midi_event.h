@@ -9,16 +9,13 @@
 #define INC_MIDI_MIDI_EVENT_H_
 
 #include <stdint.h>
+#include <stdbool.h>
 
 // Defines
-/* MIDI status byte = [message type : 4 bits][channel : 4 bits] */
-#define MIDI_STATUS_TYPE_MASK		0xF0u
-#define MIDI_STATUS_CHANNEL_MASK	0x0Fu
-#define MIDI_DATA_MASK				0x7Fu	// data bytes are 7-bit
+#define USB_MIDI_CABLE			0u		// keyboard sends everything on cable 0
 
-#define MIDI_STATUS_NOTE_OFF		0x80u
-#define MIDI_STATUS_NOTE_ON			0x90u
-
+#define MIDI_TYPE_NOTE_OFF		8u
+#define MIDI_TYPE_NOTE_ON		9u
 
 typedef enum {
 	MIDI_NONE, // not-handled message type (yet)
