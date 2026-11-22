@@ -9,10 +9,12 @@
 #include "ssd1306.h"
 #include "ssd1306_fonts.h"
 #include <stdio.h>	// snprintf
+#include <string.h>	// strlen
 #include <math.h>	// sqrtf
 
 /* Screen layout (y in pixels) */
-#define WAVE_NAME_X			30u
+#define WAVE_NAME_X			27u		// icon is 0...23; name max 4 chars * 7 px -> ends at x = 54
+#define FILTER_Y			1u		// Font_6x8 in the 10 px header, roughly on the name's baseline
 #define SEPARATOR_Y			11u
 #define GRAPH_TOP			14u
 #define GRAPH_BOTTOM		45u
@@ -32,23 +34,25 @@ typedef struct {
 	uint8_t icon_points;
 } WaveformInfo;
 
-/* Indexed by OscType */
+/* Indexed by OscType. Names max 4 chars - the right part of the header is the filter */
 static const WaveformInfo waveforms[] = {
-	[OSC_SINE]     = { "SINE",     {{0,5}, {3,1}, {6,0}, {9,1}, {12,5}, {15,8}, {18,9}, {21,8}, {23,5}}, 9 },
-	[OSC_SAW]      = { "SAW",      {{0,9}, {11,0}, {11,9}, {22,0}, {22,9}}, 5 },
-	[OSC_SQUARE]   = { "SQUARE",   {{0,9}, {0,0}, {11,0}, {11,9}, {22,9}, {22,0}}, 6 },
-	[OSC_TRIANGLE] = { "TRIANGLE", {{0,9}, {11,0}, {22,9}}, 3 },
+	[OSC_SINE]     = { "SINE", {{0,5}, {3,1}, {6,0}, {9,1}, {12,5}, {15,8}, {18,9}, {21,8}, {23,5}}, 9 },
+	[OSC_SAW]      = { "SAW",  {{0,9}, {11,0}, {11,9}, {22,0}, {22,9}}, 5 },
+	[OSC_SQUARE]   = { "SQR",  {{0,9}, {0,0}, {11,0}, {11,9}, {22,9}, {22,0}}, 6 },
+	[OSC_TRIANGLE] = { "TRI",  {{0,9}, {11,0}, {22,9}}, 3 },
 };
 
 /*** PRIVATE FUNCTIONS ***/
 
 static bool params_equal(const SynthParams *a, const SynthParams *b)
 {
-	return a->osc_type == b->osc_type &&
-	       a->attack   == b->attack   &&
-	       a->decay    == b->decay    &&
-	       a->sustain  == b->sustain  &&
-	       a->release  == b->release;
+	return a->osc_type    == b->osc_type    &&
+	       a->attack      == b->attack      &&
+	       a->decay       == b->decay       &&
+	       a->sustain     == b->sustain     &&
+	       a->release     == b->release     &&
+	       a->cutoff      == b->cutoff      &&
+	       a->resonance   == b->resonance;
 }
 
 /* Time -> segment width. sqrt undoes the quadratic CC curve,
@@ -72,6 +76,20 @@ static void format_time(char *text, size_t size, float seconds)
 		snprintf(text, size, "%lu.%02lus", ms / 1000u, (ms % 1000u) / 10u);
 }
 
+/* "20", "999", "1.2k", "12k" - max 4 characters (unit added by the caller) */
+static void format_frequency(char *text, size_t size, float hz)
+{
+	const unsigned long rounded_hz = (unsigned long)(hz + 0.5f);
+	const unsigned long tenths_khz = (rounded_hz + 50u) / 100u;
+
+	if (rounded_hz < 1000u)
+		snprintf(text, size, "%lu", rounded_hz);
+	else if (tenths_khz < 100u)		// below 10.0k after rounding
+		snprintf(text, size, "%lu.%luk", tenths_khz / 10u, tenths_khz % 10u);
+	else
+		snprintf(text, size, "%luk", (rounded_hz + 500u) / 1000u);
+}
+
 static void draw_waveform(OscType type)
 {
 	if ((unsigned)type >= sizeof(waveforms) / sizeof(waveforms[0]))
@@ -81,6 +99,21 @@ static void draw_waveform(OscType type)
 	ssd1306_Polyline(wave->icon, wave->icon_points, White);
 	ssd1306_SetCursor(WAVE_NAME_X, 0);
 	ssd1306_WriteString((char *)wave->name, Font_7x10, White);
+}
+
+/* Right-aligned in the header: "1.2kHz 45%" - max 11 chars * 6 px = 66 px -> starts at x >= 62 */
+static void draw_filter(const SynthParams *params)
+{
+	char cutoff[12];	// 4 chars shown, extra room keeps -Wformat-truncation quiet
+	char text[24];
+
+	format_frequency(cutoff, sizeof(cutoff), params->cutoff);
+	snprintf(text, sizeof(text), "%sHz %u%%", cutoff,
+	         (unsigned)(params->resonance * 100.0f + 0.5f));
+
+	const uint8_t width = (uint8_t)(strlen(text) * Font_6x8.width);
+	ssd1306_SetCursor(SSD1306_WIDTH - width, FILTER_Y);
+	ssd1306_WriteString(text, Font_6x8, White);
 }
 
 static void draw_envelope(const SynthParams *params)
@@ -137,6 +170,7 @@ void Ui_Update(Ui *ui, const SynthParams *params)
 
 	ssd1306_Fill(Black);
 	draw_waveform(params->osc_type);
+	draw_filter(params);
 	ssd1306_Line(0, SEPARATOR_Y, SSD1306_WIDTH - 1u, SEPARATOR_Y, White);
 	draw_envelope(params);
 	draw_values(params);

@@ -25,8 +25,15 @@
 #define CC_ENV_SUSTAIN		79u
 #define CC_ENV_RELEASE		72u
 
+#define CC_FILTER_CUTOFF	74u		// MIDI standard "Brightness"
+#define CC_FILTER_RESONANCE	71u		// MIDI standard "Timbre / Harmonic Intensity"
+
 /* Envelope time range reachable from a CC knob (quadratic curve) */
 #define ENV_CC_TIME_MIN_S	0.001f
 #define ENV_CC_TIME_MAX_S	5.0f
+
+/* Filter cutoff range reachable from a CC knob (exponential curve) */
+#define FILTER_CC_CUTOFF_MIN_HZ		20.0f
+#define FILTER_CC_CUTOFF_MAX_HZ		20000.0f
 
 #endif /* INC_AUDIO_ENGINE_CONFIG_H_ */

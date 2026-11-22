@@ -19,6 +19,8 @@ typedef struct {
 	float decay;		// s
 	float sustain;		// level [0...1]
 	float release;		// s
+	float cutoff;		// Hz
+	float resonance;	// [0...1]
 } SynthParams;
 
 typedef struct {
@@ -48,6 +50,9 @@ void AudioEngine_SetAttack(AudioEngine *engine, float seconds);
 void AudioEngine_SetDecay(AudioEngine *engine, float seconds);
 void AudioEngine_SetSustain(AudioEngine *engine, float level);
 void AudioEngine_SetRelease(AudioEngine *engine, float seconds);
+
+void AudioEngine_SetCutoff(AudioEngine *engine, float cutoff);
+void AudioEngine_SetResonance(AudioEngine *engine, float resonance);
 
 
 void AudioEngine_Process(AudioEngine *engine, float *dac_buffer); // fills AUDIO_BLOCK_SIZE samples

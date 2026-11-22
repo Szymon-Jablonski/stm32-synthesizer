@@ -10,11 +10,12 @@
 
 #include "oscillator.h"
 #include "envelope.h"
+#include "filter.h"
 
 typedef struct {
 	Oscillator osc;
 	Envelope env;
-	//Filter filter;
+	Filter filter;
 
 	uint8_t midi_note;
 	uint8_t active;

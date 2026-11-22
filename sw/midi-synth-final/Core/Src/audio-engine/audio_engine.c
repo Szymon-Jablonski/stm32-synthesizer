@@ -7,6 +7,7 @@
 
 #include "audio_engine.h"
 #include <stddef.h> // NULL
+#include <math.h>	// powf
 
 /*** PRIVATE FUNCTIONS ***/
 
@@ -47,6 +48,14 @@ static float cc_to_level(uint8_t value)
 	return (float)value * (1.0f / 127.0f);
 }
 
+/* CC value 0...127 -> cutoff in Hz, exponential curve: equal knob steps = equal musical
+ * intervals (20 Hz...20 kHz = ~10 octaves, one CC step = ~1 semitone) */
+static float cc_to_cutoff(uint8_t value)
+{
+	const float x = (float)value * (1.0f / 127.0f);
+	return FILTER_CC_CUTOFF_MIN_HZ * powf(FILTER_CC_CUTOFF_MAX_HZ / FILTER_CC_CUTOFF_MIN_HZ, x);
+}
+
 
 /*** PUBLIC API ***/
 
@@ -54,16 +63,18 @@ void AudioEngine_Init(AudioEngine *engine)
 {
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Voice_Init(&engine->voices[i]);
-	engine->master_volume = 0.1f;
+	engine->master_volume = 0.2f;
 	engine->note_on_count = 0;
 
-	/* Default settings (same as Oscillator_Init / Envelope_Init),
+	/* Default settings (same as Oscillator_Init / Envelope_Init / Filter_Init),
 	 * set through the setters so that engine->params matches the voices */
 	AudioEngine_SetOscType(engine, OSC_SAW);
 	AudioEngine_SetAttack(engine, 0.01f);
 	AudioEngine_SetDecay(engine, 0.2f);
 	AudioEngine_SetSustain(engine, 0.7f);
 	AudioEngine_SetRelease(engine, 0.3f);
+	AudioEngine_SetCutoff(engine, FILTER_CC_CUTOFF_MAX_HZ);	// open
+	AudioEngine_SetResonance(engine, 0.3f);
 }
 
 void AudioEngine_ProcessMIDI(AudioEngine *engine, const MidiEvent *event)
@@ -141,6 +152,12 @@ void AudioEngine_ControlChange(AudioEngine *engine, uint8_t controller, uint8_t 
 		case CC_ENV_RELEASE:
 			AudioEngine_SetRelease(engine, cc_to_time(value));
 			break;
+		case CC_FILTER_CUTOFF:
+			AudioEngine_SetCutoff(engine, cc_to_cutoff(value));
+			break;
+		case CC_FILTER_RESONANCE:
+			AudioEngine_SetResonance(engine, cc_to_level(value));
+			break;
 		default:
 			break;
 	}
@@ -185,6 +202,22 @@ void AudioEngine_SetRelease(AudioEngine *engine, float seconds)
 
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Envelope_SetRelease(&engine->voices[i].env, seconds);
+}
+
+void AudioEngine_SetCutoff(AudioEngine *engine, float cutoff)
+{
+	engine->params.cutoff = cutoff;
+
+	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
+		Filter_SetCutoff(&engine->voices[i].filter, cutoff);
+}
+
+void AudioEngine_SetResonance(AudioEngine *engine, float resonance)
+{
+	engine->params.resonance = resonance;
+
+	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
+		Filter_SetResonance(&engine->voices[i].filter, resonance);
 }
 
 
