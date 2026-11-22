@@ -14,4 +14,10 @@
 #define AUDIO_NUM_VOICES 		8u
 #define TUNING_A4_FREQ_HZ		440.0f
 
+/* Config defines of CC MIDI message */
+#define CC_OSC_SINE			20u
+#define CC_OSC_SAW			21u
+#define CC_OSC_SQUARE		22u
+#define CC_OSC_TRIANGLE		23u
+
 #endif /* INC_AUDIO_ENGINE_CONFIG_H_ */

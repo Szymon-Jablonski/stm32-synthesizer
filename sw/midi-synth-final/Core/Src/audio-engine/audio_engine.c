@@ -54,6 +54,9 @@ void AudioEngine_ProcessMIDI(AudioEngine *engine, const MidiEvent *event)
 		case MIDI_NOTE_OFF:
 			AudioEngine_NoteOff(engine, event->data1);
 			break;
+		case MIDI_CC:
+			AudioEngine_ControlChange(engine, event->data1, event->data2);
+			break;
 		default:
 			break;
 	}
@@ -77,6 +80,46 @@ void AudioEngine_NoteOff(AudioEngine *engine, uint8_t midi_note)
 	}
 }
 
+/*void AudioEngine_AllNotesOff(AudioEngine *engine)
+{
+	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
+		Voice_NoteOff(&engine->voices[i]);
+}*/
+
+/* CC message: data1 = controller number (which knob), data2 = value 0...127 */
+void AudioEngine_ControlChange(AudioEngine *engine, uint8_t controller, uint8_t value)
+{
+	switch (controller)
+	{
+		case CC_OSC_SINE:
+			if (value != 0) // Pad sends two CC messages - on (127) and off (0). Does not make sense to run this routine twice.
+				AudioEngine_SetOscType(engine, OSC_SINE);
+			break;
+		case CC_OSC_SAW:
+			if (value != 0)
+				AudioEngine_SetOscType(engine, OSC_SAW);
+			break;
+		case CC_OSC_SQUARE:
+			if (value != 0)
+				AudioEngine_SetOscType(engine, OSC_SQUARE);
+			break;
+		case CC_OSC_TRIANGLE:
+			if (value != 0)
+				AudioEngine_SetOscType(engine, OSC_TRIANGLE);
+			break;
+		default:
+			break;
+	}
+}
+
+/* SETTERS FOR CC messages*/
+void AudioEngine_SetOscType(AudioEngine *engine, OscType type)
+{
+	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
+		Oscillator_SetType(&engine->voices[i].osc, type);
+}
+
+
 void AudioEngine_Process(AudioEngine *engine, float *dac_buffer)
 {
 	for (uint32_t i = 0; i < AUDIO_BLOCK_SIZE; i++)
@@ -91,8 +134,4 @@ void AudioEngine_Process(AudioEngine *engine, float *dac_buffer)
 		dac_buffer[i] *= master_volume;
 }
 
-void AudioEngine_AllNotesOff(AudioEngine *engine)
-{
-	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
-		Voice_NoteOff(&engine->voices[i]);
-}
+

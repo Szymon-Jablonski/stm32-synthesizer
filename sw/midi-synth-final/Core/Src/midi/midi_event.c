@@ -67,6 +67,9 @@ void MidiEvent_Parse(MidiEvent *event, const uint8_t usb_packet[4])
 		case MIDI_TYPE_NOTE_OFF:
 			event->type = MIDI_NOTE_OFF;
 			break;
+		case MIDI_TYPE_CC:
+			event->type = MIDI_CC;
+			break;
 		default:
 			event->type = MIDI_NONE;
 			break;

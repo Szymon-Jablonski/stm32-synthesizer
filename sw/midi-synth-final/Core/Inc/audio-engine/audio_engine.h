@@ -28,7 +28,11 @@ void AudioEngine_Init(AudioEngine *engine);
 void AudioEngine_ProcessMIDI(AudioEngine *engine, const MidiEvent *event);
 void AudioEngine_NoteOn(AudioEngine *engine, uint8_t midi_note, uint8_t velocity);
 void AudioEngine_NoteOff(AudioEngine *engine, uint8_t midi_note);
-void AudioEngine_AllNotesOff(AudioEngine *engine);
+void AudioEngine_ControlChange(AudioEngine *engine, uint8_t controller, uint8_t value);
+/*void AudioEngine_AllNotesOff(AudioEngine *engine);*/
+
+//Setters
+void AudioEngine_SetOscType(AudioEngine *engine, OscType type);
 
 void AudioEngine_Process(AudioEngine *engine, float *dac_buffer); // fills AUDIO_BLOCK_SIZE samples
 
