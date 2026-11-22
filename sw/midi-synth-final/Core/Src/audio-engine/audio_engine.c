@@ -54,8 +54,16 @@ void AudioEngine_Init(AudioEngine *engine)
 {
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Voice_Init(&engine->voices[i]);
-	engine->master_volume = 0.2f;
+	engine->master_volume = 0.1f;
 	engine->note_on_count = 0;
+
+	/* Default settings (same as Oscillator_Init / Envelope_Init),
+	 * set through the setters so that engine->params matches the voices */
+	AudioEngine_SetOscType(engine, OSC_SAW);
+	AudioEngine_SetAttack(engine, 0.01f);
+	AudioEngine_SetDecay(engine, 0.2f);
+	AudioEngine_SetSustain(engine, 0.7f);
+	AudioEngine_SetRelease(engine, 0.3f);
 }
 
 void AudioEngine_ProcessMIDI(AudioEngine *engine, const MidiEvent *event)
@@ -141,30 +149,40 @@ void AudioEngine_ControlChange(AudioEngine *engine, uint8_t controller, uint8_t 
 /* SETTERS FOR CC messages*/
 void AudioEngine_SetOscType(AudioEngine *engine, OscType type)
 {
+	engine->params.osc_type = type;
+
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Oscillator_SetType(&engine->voices[i].osc, type);
 }
 
 void AudioEngine_SetAttack(AudioEngine *engine, float seconds)
 {
+	engine->params.attack = seconds;
+
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Envelope_SetAttack(&engine->voices[i].env, seconds);
 }
 
 void AudioEngine_SetDecay(AudioEngine *engine, float seconds)
 {
+	engine->params.decay = seconds;
+
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Envelope_SetDecay(&engine->voices[i].env, seconds);
 }
 
 void AudioEngine_SetSustain(AudioEngine *engine, float level)
 {
+	engine->params.sustain = level;
+
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Envelope_SetSustain(&engine->voices[i].env, level);
 }
 
 void AudioEngine_SetRelease(AudioEngine *engine, float seconds)
 {
+	engine->params.release = seconds;
+
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Envelope_SetRelease(&engine->voices[i].env, seconds);
 }
@@ -184,5 +202,3 @@ void AudioEngine_Process(AudioEngine *engine, float *dac_buffer)
 	for (uint32_t i = 0; i < AUDIO_BLOCK_SIZE; i++)
 		dac_buffer[i] *= master_volume;
 }
-
-

@@ -12,8 +12,18 @@
 #include "config.h"
 #include "midi_event.h"
 
+/* Current user settings, common for all voices (read by the UI) */
+typedef struct {
+	OscType osc_type;
+	float attack;		// s
+	float decay;		// s
+	float sustain;		// level [0...1]
+	float release;		// s
+} SynthParams;
+
 typedef struct {
 	Voice voices[AUDIO_NUM_VOICES];
+	SynthParams params;		// updated by the setters below
 
 	float master_volume;
 

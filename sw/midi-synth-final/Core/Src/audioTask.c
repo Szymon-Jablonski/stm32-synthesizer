@@ -8,7 +8,7 @@
 #include "main.h"
 #include "FreeRTOS.h"
 #include "task.h"
-#include "audio_engine.h"
+#include "audioTask.h"
 #include "midi_queue.h"
 
 extern SAI_HandleTypeDef hsai_BlockA1;
@@ -72,6 +72,17 @@ void audio_task_entry(void *argument)
 		process_midi_events();
 		render_block(&sai_buffer[free_half * AUDIO_BLOCK_SIZE * AUDIO_NUM_CHANNELS]);
 	}
+}
+
+/*** PUBLIC API ***/
+
+/* Called from lower-priority tasks (UI). Only audioTask writes engine.params,
+ * so the reader just must not be preempted by it in the middle of the copy. */
+void AudioTask_GetParams(SynthParams *params)
+{
+	taskENTER_CRITICAL();
+	*params = engine.params;
+	taskEXIT_CRITICAL();
 }
 
 /*** DMA interrupt callbacks ***/
