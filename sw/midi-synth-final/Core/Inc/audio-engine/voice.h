@@ -9,10 +9,11 @@
 #define INC_AUDIO_ENGINE_VOICE_H_
 
 #include "oscillator.h"
+#include "envelope.h"
 
 typedef struct {
 	Oscillator osc;
-	//Envelope env;
+	Envelope env;
 	//Filter filter;
 
 	uint8_t midi_note;

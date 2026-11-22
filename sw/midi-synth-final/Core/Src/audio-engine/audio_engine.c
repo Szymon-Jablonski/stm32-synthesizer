@@ -34,6 +34,20 @@ static Voice *allocate_voice(AudioEngine *engine, uint8_t midi_note)
 	return (free_voice != NULL) ? free_voice : oldest_voice;
 }
 
+/* CC value 0...127 -> time in seconds, quadratic curve (fine control of short times) */
+static float cc_to_time(uint8_t value)
+{
+	const float x = (float)value * (1.0f / 127.0f);
+	return ENV_CC_TIME_MIN_S + (ENV_CC_TIME_MAX_S - ENV_CC_TIME_MIN_S) * x * x;
+}
+
+/* CC value 0...127 -> level 0...1, linear */
+static float cc_to_level(uint8_t value)
+{
+	return (float)value * (1.0f / 127.0f);
+}
+
+
 /*** PUBLIC API ***/
 
 void AudioEngine_Init(AudioEngine *engine)
@@ -107,6 +121,18 @@ void AudioEngine_ControlChange(AudioEngine *engine, uint8_t controller, uint8_t 
 			if (value != 0)
 				AudioEngine_SetOscType(engine, OSC_TRIANGLE);
 			break;
+		case CC_ENV_ATTACK:
+			AudioEngine_SetAttack(engine, cc_to_time(value));
+			break;
+		case CC_ENV_DECAY:
+			AudioEngine_SetDecay(engine, cc_to_time(value));
+			break;
+		case CC_ENV_SUSTAIN:
+			AudioEngine_SetSustain(engine, cc_to_level(value));
+			break;
+		case CC_ENV_RELEASE:
+			AudioEngine_SetRelease(engine, cc_to_time(value));
+			break;
 		default:
 			break;
 	}
@@ -119,7 +145,32 @@ void AudioEngine_SetOscType(AudioEngine *engine, OscType type)
 		Oscillator_SetType(&engine->voices[i].osc, type);
 }
 
+void AudioEngine_SetAttack(AudioEngine *engine, float seconds)
+{
+	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
+		Envelope_SetAttack(&engine->voices[i].env, seconds);
+}
 
+void AudioEngine_SetDecay(AudioEngine *engine, float seconds)
+{
+	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
+		Envelope_SetDecay(&engine->voices[i].env, seconds);
+}
+
+void AudioEngine_SetSustain(AudioEngine *engine, float level)
+{
+	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
+		Envelope_SetSustain(&engine->voices[i].env, level);
+}
+
+void AudioEngine_SetRelease(AudioEngine *engine, float seconds)
+{
+	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
+		Envelope_SetRelease(&engine->voices[i].env, seconds);
+}
+
+
+/* Main processing loop*/
 void AudioEngine_Process(AudioEngine *engine, float *dac_buffer)
 {
 	for (uint32_t i = 0; i < AUDIO_BLOCK_SIZE; i++)

@@ -20,4 +20,13 @@
 #define CC_OSC_SQUARE		22u
 #define CC_OSC_TRIANGLE		23u
 
+#define CC_ENV_ATTACK 		73u
+#define CC_ENV_DECAY		75u
+#define CC_ENV_SUSTAIN		79u
+#define CC_ENV_RELEASE		72u
+
+/* Envelope time range reachable from a CC knob (quadratic curve) */
+#define ENV_CC_TIME_MIN_S	0.001f
+#define ENV_CC_TIME_MAX_S	5.0f
+
 #endif /* INC_AUDIO_ENGINE_CONFIG_H_ */

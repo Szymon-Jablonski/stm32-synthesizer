@@ -34,6 +34,12 @@ void AudioEngine_ControlChange(AudioEngine *engine, uint8_t controller, uint8_t 
 //Setters
 void AudioEngine_SetOscType(AudioEngine *engine, OscType type);
 
+void AudioEngine_SetAttack(AudioEngine *engine, float seconds);
+void AudioEngine_SetDecay(AudioEngine *engine, float seconds);
+void AudioEngine_SetSustain(AudioEngine *engine, float level);
+void AudioEngine_SetRelease(AudioEngine *engine, float seconds);
+
+
 void AudioEngine_Process(AudioEngine *engine, float *dac_buffer); // fills AUDIO_BLOCK_SIZE samples
 
 #endif /* INC_AUDIO_ENGINE_AUDIO_ENGINE_H_ */
