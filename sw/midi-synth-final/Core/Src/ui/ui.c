@@ -42,6 +42,13 @@ static const WaveformInfo waveforms[] = {
 	[OSC_TRIANGLE] = { "TRI",  {{0,9}, {11,0}, {22,9}}, 3 },
 };
 
+/* Indexed by FilterMode */
+static const char *const filter_names[] = {
+	[FILTER_LOWPASS]  = "LP",
+	[FILTER_BANDPASS] = "BP",
+	[FILTER_HIGHPASS] = "HP",
+};
+
 /*** PRIVATE FUNCTIONS ***/
 
 static bool params_equal(const SynthParams *a, const SynthParams *b)
@@ -52,7 +59,8 @@ static bool params_equal(const SynthParams *a, const SynthParams *b)
 	       a->sustain     == b->sustain     &&
 	       a->release     == b->release     &&
 	       a->cutoff      == b->cutoff      &&
-	       a->resonance   == b->resonance;
+	       a->resonance   == b->resonance   &&
+	       a->filter_mode == b->filter_mode;
 }
 
 /* Time -> segment width. sqrt undoes the quadratic CC curve,
@@ -101,14 +109,16 @@ static void draw_waveform(OscType type)
 	ssd1306_WriteString((char *)wave->name, Font_7x10, White);
 }
 
-/* Right-aligned in the header: "1.2kHz 45%" - max 11 chars * 6 px = 66 px -> starts at x >= 62 */
+/* Right-aligned in the header: "LP 1.2k 45%" - max 12 chars ("HP 1.2k 100%") * 6 px = 72 px
+ * -> starts at x >= 56, right after the wave name (ends at x = 55). No "Hz" - no room for it. */
 static void draw_filter(const SynthParams *params)
 {
 	char cutoff[12];	// 4 chars shown, extra room keeps -Wformat-truncation quiet
 	char text[24];
+	const char *mode = ((unsigned)params->filter_mode < FILTER_NUM_MODES) ? filter_names[params->filter_mode] : "??";
 
 	format_frequency(cutoff, sizeof(cutoff), params->cutoff);
-	snprintf(text, sizeof(text), "%sHz %u%%", cutoff,
+	snprintf(text, sizeof(text), "%s %s %u%%", mode, cutoff,
 	         (unsigned)(params->resonance * 100.0f + 0.5f));
 
 	const uint8_t width = (uint8_t)(strlen(text) * Font_6x8.width);

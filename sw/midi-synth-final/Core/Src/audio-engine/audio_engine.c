@@ -75,6 +75,7 @@ void AudioEngine_Init(AudioEngine *engine)
 	AudioEngine_SetRelease(engine, 0.3f);
 	AudioEngine_SetCutoff(engine, FILTER_CC_CUTOFF_MAX_HZ);	// open
 	AudioEngine_SetResonance(engine, 0.3f);
+	AudioEngine_SetFilterMode(engine, FILTER_LOWPASS);
 }
 
 void AudioEngine_ProcessMIDI(AudioEngine *engine, const MidiEvent *event)
@@ -158,6 +159,10 @@ void AudioEngine_ControlChange(AudioEngine *engine, uint8_t controller, uint8_t 
 		case CC_FILTER_RESONANCE:
 			AudioEngine_SetResonance(engine, cc_to_level(value));
 			break;
+		case CC_FILTER_MODE_NEXT:
+			if (value != 0)	// pad press only, ignore the release (0)
+				AudioEngine_SetFilterMode(engine, (FilterMode)((engine->params.filter_mode + 1) % FILTER_NUM_MODES));
+			break;
 		default:
 			break;
 	}
@@ -218,6 +223,14 @@ void AudioEngine_SetResonance(AudioEngine *engine, float resonance)
 
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Filter_SetResonance(&engine->voices[i].filter, resonance);
+}
+
+void AudioEngine_SetFilterMode(AudioEngine *engine, FilterMode mode)
+{
+	engine->params.filter_mode = mode;
+
+	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
+		Filter_SetMode(&engine->voices[i].filter, mode);
 }
 
 

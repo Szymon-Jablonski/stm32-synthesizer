@@ -12,7 +12,7 @@
 #include "audio_engine.h"
 
 /* OLED 128x64 (SSD1306 over SPI1):
- *  [wave icon] WAVE   1.2kHz 45%	<- low-pass filter: cutoff, resonance
+ *  [wave icon] WAVE  LP 1.2k 45%	<- filter: mode, cutoff (Hz), resonance
  *  ------------------------
  *  ADSR envelope shape
  *  A     D     S     R

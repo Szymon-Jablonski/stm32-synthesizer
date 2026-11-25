@@ -3,6 +3,9 @@
  *
  *  Created on: Nov 22, 2026
  *      Author: sjablons
+ *
+ *  State variable filter (SVF), linear trapezoidal / zero-delay-feedback form
+ *  (A. Simper, Cytomic), solved high-pass first after J. O. Smith.
  */
 
 #include "filter.h"
@@ -16,15 +19,14 @@
 /*** PRIVATE FUNCTIONS ***/
 
 /* g = tan(pi*fc/fs) is the bilinear pre-warp: the analog cutoff lands exactly at fc.
- * a1..a3 solve the zero-delay feedback loop for one sample in advance. */
+ * a1 = 1/(1 + g*(g + k)) is the denominator of yh, precomputed so the audio loop
+ * multiplies instead of dividing. */
 static void update_coefficients(Filter *filter)
 {
 	const float g = tanf(3.14159265f * filter->cutoff * (1.0f / AUDIO_SAMPLE_RATE_HZ));
-	const float k = filter->k;
 
-	filter->a1 = 1.0f / (1.0f + g * (g + k));
-	filter->a2 = g * filter->a1;
-	filter->a3 = g * filter->a2;
+	filter->g = g;
+	filter->a1 = 1.0f / (1.0f + g * (g + filter->k));
 }
 
 
@@ -32,10 +34,19 @@ static void update_coefficients(Filter *filter)
 
 void Filter_Init(Filter *filter)
 {
+	filter->mode = FILTER_LOWPASS;
 	filter->cutoff = FILTER_MAX_CUTOFF_HZ;	// fully open: no audible change until the knob moves
-	Filter_SetResonance(filter, 0.3f);		// ~Butterworth (Q = 0.71); computes k, a1..a3
+	Filter_SetResonance(filter, 0.0f);		// ~Butterworth (Q = 0.71); computes k, g, a1
 
 	Filter_Reset(filter);
+}
+
+void Filter_SetMode(Filter *filter, FilterMode mode)
+{
+	if (mode >= FILTER_NUM_MODES)
+		mode = FILTER_LOWPASS;
+
+	filter->mode = mode;
 }
 
 void Filter_SetCutoff(Filter *filter, float cutoff)
@@ -65,30 +76,47 @@ void Filter_SetResonance(Filter *filter, float resonance)
 
 void Filter_Reset(Filter *filter)
 {
-	filter->ic1eq = 0.0f;
-	filter->ic2eq = 0.0f;
+	filter->s1 = 0.0f;
+	filter->s2 = 0.0f;
 }
 
+/* J. O. Smith, high-pass solved first:
+ *   yh = (u - (g + k)*s1 - s2) / (1 + g*(g + k))
+ *   yb = g*yh + s1
+ *   yl = g*yb + s2
+ *   s1 <- yb + g*yh
+ *   s2 <- yl + g*yb
+ * Note: yb peaks at 1/k = Q at the cutoff (+22 dB at max resonance). */
 void Filter_Process(Filter *filter, float *buffer)
 {
 	/* Local copies - same reason as in Envelope_Process (buffer may alias the struct) */
-	float ic1eq = filter->ic1eq;
-	float ic2eq = filter->ic2eq;
-	const float a1 = filter->a1, a2 = filter->a2, a3 = filter->a3;
+	const FilterMode mode = filter->mode;
+	float s1 = filter->s1;
+	float s2 = filter->s2;
+	const float g = filter->g;
+	const float a1 = filter->a1;		// 1/(1 + g*(g + k))
+	const float gk = g + filter->k;		// g + k, constant for the whole block
 
 	for (uint32_t i = 0; i < AUDIO_BLOCK_SIZE; i++)
 	{
-		const float v0 = buffer[i];
-		const float v3 = v0 - ic2eq;
-		const float v1 = a1 * ic1eq + a2 * v3;			// band (internal, carries the resonance)
-		const float v2 = ic2eq + a2 * ic1eq + a3 * v3;	// low
+		const float u = buffer[i];
 
-		ic1eq = 2.0f * v1 - ic1eq;
-		ic2eq = 2.0f * v2 - ic2eq;
+		const float yh = (u - gk * s1 - s2) * a1;	// high
+		const float yb = g * yh + s1;				// band
+		const float yl = g * yb + s2;				// low
 
-		buffer[i] = v2;
+		s1 = yb + g * yh;
+		s2 = yl + g * yb;
+
+		switch (mode)
+		{
+			case FILTER_HIGHPASS:	buffer[i] = yh;	break;
+			case FILTER_BANDPASS:	buffer[i] = yb;	break;
+			case FILTER_LOWPASS:
+			default:				buffer[i] = yl;	break;
+		}
 	}
 
-	filter->ic1eq = ic1eq;
-	filter->ic2eq = ic2eq;
+	filter->s1 = s1;
+	filter->s2 = s2;
 }

@@ -21,6 +21,7 @@ typedef struct {
 	float release;		// s
 	float cutoff;		// Hz
 	float resonance;	// [0...1]
+	FilterMode filter_mode;
 } SynthParams;
 
 typedef struct {
@@ -53,6 +54,7 @@ void AudioEngine_SetRelease(AudioEngine *engine, float seconds);
 
 void AudioEngine_SetCutoff(AudioEngine *engine, float cutoff);
 void AudioEngine_SetResonance(AudioEngine *engine, float resonance);
+void AudioEngine_SetFilterMode(AudioEngine *engine, FilterMode mode);
 
 
 void AudioEngine_Process(AudioEngine *engine, float *dac_buffer); // fills AUDIO_BLOCK_SIZE samples

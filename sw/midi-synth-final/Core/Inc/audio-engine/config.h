@@ -27,6 +27,7 @@
 
 #define CC_FILTER_CUTOFF	74u		// MIDI standard "Brightness"
 #define CC_FILTER_RESONANCE	71u		// MIDI standard "Timbre / Harmonic Intensity"
+#define CC_FILTER_MODE_NEXT	70u		// Pad: LP -> BP -> HP -> LP ...
 
 /* Envelope time range reachable from a CC knob (quadratic curve) */
 #define ENV_CC_TIME_MIN_S	0.001f
