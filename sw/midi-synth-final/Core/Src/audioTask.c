@@ -1,5 +1,5 @@
 /*
- * audio_task.c
+ * audioTask.c
  *
  *  Created on: Nov 11, 2026
  *      Author: sjablons
@@ -10,19 +10,31 @@
 #include "task.h"
 #include "audioTask.h"
 #include "midi_queue.h"
+#include "profiler.h"
 
-extern SAI_HandleTypeDef hsai_BlockA1;
+/* Zero-wait-state DTCM, see .dtcm in STM32H723ZGTX_FLASH.ld.
+ * Not zeroed at startup -> only for variables initialized in code. DMA cannot reach it. */
+#define DTCM_DATA					__attribute__((section(".dtcm")))
 
 #define FULL_SCALE_32BIT			2147483520.0f	// largest float below 2^31: 1.0f cannot overflow int32
+
+extern SAI_HandleTypeDef hsai_BlockA1;	// main.c (CubeMX)
 
 /* Circular DMA buffer: two halves (ping-pong), each AUDIO_BLOCK_SIZE stereo frames.
  * DMA plays one half while the task renders the other.
  * Interleaved L,R; 32-bit signed. Static -> .bss in RAM_D1 (AXI SRAM), reachable by DMA1/2. */
 static int32_t sai_buffer[2u * AUDIO_BLOCK_SIZE * AUDIO_NUM_CHANNELS];
 
-static AudioEngine engine;
-static float mono_buffer[AUDIO_BLOCK_SIZE];
+static AudioEngine engine DTCM_DATA;					// set up in AudioEngine_Init()
+static float mono_buffer[AUDIO_BLOCK_SIZE] DTCM_DATA;	// overwritten every block
 static TaskHandle_t audio_task_handle;
+
+/* Timing measurements - global (not static), so Live Expressions can show them.
+ * Budget per block: AUDIO_BLOCK_SIZE / AUDIO_SAMPLE_RATE_HZ = 64 / 96 kHz = 666.7 us = 320 000 cycles */
+Profiler prof_render;		// one render_block() call
+Profiler prof_dma_period;	// between DMA half/full callbacks = time the DMA needs to send one half
+
+/*** PRIVATE FUNCTIONS ***/
 
 static int32_t float_to_int32(float sample)
 {
@@ -53,12 +65,26 @@ static void render_block(int32_t *output)
 	}
 }
 
+/* Wake the audio task and tell it which half is free (ISR context) */
+static void notify_audio_task(uint32_t free_half)
+{
+	Profiler_Mark(&prof_dma_period);
+
+	BaseType_t higher_priority_woken = pdFALSE;
+	xTaskNotifyFromISR(audio_task_handle, free_half, eSetValueWithOverwrite, &higher_priority_woken);
+	portYIELD_FROM_ISR(higher_priority_woken);
+}
+
+/*** TASK ***/
+
 void audio_task_entry(void *argument)
 {
 	(void)argument;
 	audio_task_handle = xTaskGetCurrentTaskHandle();
 
 	AudioEngine_Init(&engine);
+	Profiler_Init(&prof_render);
+	Profiler_Init(&prof_dma_period);
 
 	// sai_buffer is zero (silence) at start; size is counted in 32-bit words
 	HAL_SAI_Transmit_DMA(&hsai_BlockA1, (uint8_t *)sai_buffer,
@@ -70,7 +96,9 @@ void audio_task_entry(void *argument)
 		xTaskNotifyWait(0, 0, &free_half, portMAX_DELAY);
 
 		process_midi_events();
+		Profiler_Start(&prof_render);
 		render_block(&sai_buffer[free_half * AUDIO_BLOCK_SIZE * AUDIO_NUM_CHANNELS]);
+		Profiler_Stop(&prof_render);
 	}
 }
 
@@ -85,15 +113,7 @@ void AudioTask_GetParams(SynthParams *params)
 	taskEXIT_CRITICAL();
 }
 
-/*** DMA interrupt callbacks ***/
-
-/* Wake the audio task and tell it which half is free */
-static void notify_audio_task(uint32_t free_half)
-{
-	BaseType_t higher_priority_woken = pdFALSE;
-	xTaskNotifyFromISR(audio_task_handle, free_half, eSetValueWithOverwrite, &higher_priority_woken);
-	portYIELD_FROM_ISR(higher_priority_woken);
-}
+/*** DMA CALLBACKS (ISR context) ***/
 
 /* DMA finished sending the first half -> first half is free */
 void HAL_SAI_TxHalfCpltCallback(SAI_HandleTypeDef *hsai)

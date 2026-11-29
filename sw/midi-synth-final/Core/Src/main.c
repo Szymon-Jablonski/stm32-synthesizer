@@ -24,6 +24,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "midi_queue.h"
+#include "profiler.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -77,14 +78,14 @@ const osThreadAttr_t audioTask_attributes = {
 };
 /* Definitions for midiTask */
 osThreadId_t midiTaskHandle;
-uint32_t usbTaskBuffer[ 1024 ];
-osStaticThreadDef_t usbTaskControlBlock;
+uint32_t midiTaskBuffer[ 1024 ];
+osStaticThreadDef_t midiTaskControlBlock;
 const osThreadAttr_t midiTask_attributes = {
   .name = "midiTask",
-  .cb_mem = &usbTaskControlBlock,
-  .cb_size = sizeof(usbTaskControlBlock),
-  .stack_mem = &usbTaskBuffer[0],
-  .stack_size = sizeof(usbTaskBuffer),
+  .cb_mem = &midiTaskControlBlock,
+  .cb_size = sizeof(midiTaskControlBlock),
+  .stack_mem = &midiTaskBuffer[0],
+  .stack_size = sizeof(midiTaskBuffer),
   .priority = (osPriority_t) osPriorityHigh,
 };
 /* Definitions for uiTask */
@@ -112,7 +113,7 @@ static void MX_SAI1_Init(void);
 static void MX_SPI1_Init(void);
 void StartDefaultTask(void *argument);
 void audio_task_entry(void *argument);
-void midi_task(void *argument);
+void midi_task_entry(void *argument);
 void ui_task_entry(void *argument);
 
 /* USER CODE BEGIN PFP */
@@ -165,7 +166,7 @@ int main(void)
   MX_SAI1_Init();
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
-
+  Profiler_EnableCounter();
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -195,7 +196,7 @@ int main(void)
   audioTaskHandle = osThreadNew(audio_task_entry, NULL, &audioTask_attributes);
 
   /* creation of midiTask */
-  midiTaskHandle = osThreadNew(midi_task, NULL, &midiTask_attributes);
+  midiTaskHandle = osThreadNew(midi_task_entry, NULL, &midiTask_attributes);
 
   /* creation of uiTask */
   uiTaskHandle = osThreadNew(ui_task_entry, NULL, &uiTask_attributes);
@@ -529,22 +530,22 @@ __weak void audio_task_entry(void *argument)
   /* USER CODE END audio_task_entry */
 }
 
-/* USER CODE BEGIN Header_midi_task */
+/* USER CODE BEGIN Header_midi_task_entry */
 /**
 * @brief Function implementing the midiTask thread.
 * @param argument: Not used
 * @retval None
 */
-/* USER CODE END Header_midi_task */
-__weak void midi_task(void *argument)
+/* USER CODE END Header_midi_task_entry */
+__weak void midi_task_entry(void *argument)
 {
-  /* USER CODE BEGIN midi_task */
+  /* USER CODE BEGIN midi_task_entry */
   /* Infinite loop */
   for(;;)
   {
     osDelay(1);
   }
-  /* USER CODE END midi_task */
+  /* USER CODE END midi_task_entry */
 }
 
 /* USER CODE BEGIN Header_ui_task_entry */

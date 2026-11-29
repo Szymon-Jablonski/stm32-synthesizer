@@ -10,13 +10,13 @@
 
 #include <stdint.h>
 
-#define FILTER_NUM_MODES	3u	// number of FilterMode values - update when adding a mode
-
 typedef enum {
 	FILTER_LOWPASS = 0,
 	FILTER_BANDPASS,
-	FILTER_HIGHPASS,
+	FILTER_HIGHPASS
 } FilterMode;
+
+#define FILTER_NUM_MODES	3u	// number of FilterMode values - update when adding a mode
 
 /* 2-pole (12 dB/oct) resonant LP / BP / HP filter: state variable filter (SVF) in TPT /
  * zero-delay-feedback form (A. Simper, Cytomic; V. Zavalishin, "The Art of VA Filter

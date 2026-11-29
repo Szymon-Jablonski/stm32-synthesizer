@@ -10,9 +10,10 @@
 
 #include "filter.h"
 #include "config.h"
-#include <math.h>
+#include "dsp_utils.h"
+#include <math.h>	// tanf
 
-#define FILTER_MIN_CUTOFF_HZ	20.0f
+#define FILTER_MIN_CUTOFF_HZ	20.0f							// DSP limit; the knob range is in config.h
 #define FILTER_MAX_CUTOFF_HZ	(0.45f * AUDIO_SAMPLE_RATE_HZ)	// tan() blows up at Nyquist (0.5 * fs)
 #define FILTER_MAX_RESONANCE	0.96f	// Q = 12.5; higher -> near self-oscillation (no saturation yet)
 
@@ -23,12 +24,11 @@
  * multiplies instead of dividing. */
 static void update_coefficients(Filter *filter)
 {
-	const float g = tanf(3.14159265f * filter->cutoff * (1.0f / AUDIO_SAMPLE_RATE_HZ));
+	const float g = tanf(DSP_PI * filter->cutoff * (1.0f / AUDIO_SAMPLE_RATE_HZ));
 
 	filter->g = g;
 	filter->a1 = 1.0f / (1.0f + g * (g + filter->k));
 }
-
 
 /*** PUBLIC API ***/
 
@@ -80,7 +80,7 @@ void Filter_Reset(Filter *filter)
 	filter->s2 = 0.0f;
 }
 
-/* J. O. Smith, high-pass solved first:
+/* J. O. Smith, Digital State-Variable Filters (2026); section 7.2. high-pass solved first:
  *   yh = (u - (g + k)*s1 - s2) / (1 + g*(g + k))
  *   yb = g*yh + s1
  *   yl = g*yb + s2

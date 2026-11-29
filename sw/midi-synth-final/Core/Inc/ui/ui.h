@@ -11,22 +11,17 @@
 #include <stdbool.h>
 #include "audio_engine.h"
 
-/* OLED 128x64 (SSD1306 over SPI1):
- *  [wave icon] WAVE  LP 1.2k 45%	<- filter: mode, cutoff (Hz), resonance
- *  ------------------------
- *  ADSR envelope shape
- *  A     D     S     R
- *  10ms  200ms 70%   300ms
- */
+/* OLED 128x64 (SSD1306 over SPI1): oscillator and filter in the header,
+ * ADSR envelope on the left, LFO on the right. Pixel layout: see ui.c */
 typedef struct {
 	SynthParams shown;	// settings currently on the screen
 	bool valid;			// false until the first frame is drawn
 } Ui;
 
-//Constructor - resets and clears the display (blocks ~120 ms in HAL_Delay)
+// Constructor - resets and clears the display (blocks ~120 ms in HAL_Delay)
 void Ui_Init(Ui *ui);
 
-//Methods
+// Methods
 void Ui_Update(Ui *ui, const SynthParams *params);	// redraws only if params changed
 
 #endif /* INC_UI_UI_H_ */

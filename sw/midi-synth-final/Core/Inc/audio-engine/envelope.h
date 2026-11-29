@@ -46,7 +46,7 @@ void Envelope_SetRelease(Envelope *env, float seconds);
 void Envelope_NoteOn(Envelope *env);
 void Envelope_NoteOff(Envelope *env);
 void Envelope_Reset(Envelope *env);				// hard cut to IDLE (may click)
-bool Envelope_IsActive(const Envelope *env);	// 0 once release has finished -> voice can be freed
+bool Envelope_IsActive(const Envelope *env);	// false once release has finished -> voice can be freed
 
 void Envelope_Process(Envelope *env, float *buffer); // multiplies AUDIO_BLOCK_SIZE samples in place
 

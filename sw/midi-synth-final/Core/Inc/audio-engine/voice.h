@@ -8,6 +8,7 @@
 #ifndef INC_AUDIO_ENGINE_VOICE_H_
 #define INC_AUDIO_ENGINE_VOICE_H_
 
+#include <stdbool.h>
 #include "oscillator.h"
 #include "envelope.h"
 #include "filter.h"
@@ -18,17 +19,17 @@ typedef struct {
 	Filter filter;
 
 	uint8_t midi_note;
-	uint8_t active;
+	bool active;
 
 	float velocity;
 
 	uint32_t age;			// engine->note_on_count at NoteOn; lowest = oldest
 } Voice;
 
-//Constructor
+// Constructor
 void Voice_Init(Voice *voice);
 
-//Methods
+// Methods
 void Voice_NoteOn(Voice *voice, uint8_t midi_note, uint8_t velocity);
 void Voice_NoteOff(Voice *voice);
 

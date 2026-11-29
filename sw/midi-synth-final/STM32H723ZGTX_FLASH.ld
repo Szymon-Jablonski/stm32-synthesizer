@@ -121,7 +121,21 @@ SECTIONS
     KEEP (*(.fini_array*))
     PROVIDE_HIDDEN (__fini_array_end = .);
   } >FLASH
-
+  
+  
+	/* ADDED FOR DTCM MEMORY FUNCTIONALITY !!!*/
+	/* DTCM: zero-wait-state RAM for the audio path (CPU only - DMA1/2 cannot access it).
+    * NOLOAD: the startup code does NOT zero or initialize this section,
+    * so only put variables here that the code initializes itself. */
+   .dtcm (NOLOAD) :
+   {
+     . = ALIGN(4);
+     *(.dtcm)
+     *(.dtcm*)
+     *(.bss.audioTaskBuffer)   /* audioTask stack (CubeMX-generated in main.c) */
+     . = ALIGN(4);
+   } >DTCMRAM
+   
   /* used by the startup to initialize data */
   _sidata = LOADADDR(.data);
 

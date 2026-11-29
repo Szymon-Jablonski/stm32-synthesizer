@@ -8,12 +8,12 @@
 #include "envelope.h"
 #include "config.h"
 
-#define ENV_MIN_TIME_S	0.001f	// shortest segment, avoids div by 0 and clicks
+#define ENV_MIN_TIME_S	0.001f	// DSP limit: shortest segment, avoids div by 0 and clicks (knob range: config.h)
 
 /*** PRIVATE FUNCTIONS ***/
 
 /* seconds -> 1 / (number of samples) */
-static inline float time_to_coef(float seconds)
+static float time_to_coef(float seconds)
 {
 	if (seconds < ENV_MIN_TIME_S)
 		seconds = ENV_MIN_TIME_S;
@@ -103,14 +103,16 @@ void Envelope_Process(Envelope *env, float *buffer)
 		{
 			case ENV_ATTACK:
 				level += attack_step;
-				if (level >= 1.0f) {
+				if (level >= 1.0f)
+				{
 					level = 1.0f;
 					state = ENV_DECAY;
 				}
 				break;
 			case ENV_DECAY:
 				level -= decay_step;
-				if (level <= sustain) {
+				if (level <= sustain)
+				{
 					level = sustain;
 					state = ENV_SUSTAIN;
 				}
@@ -120,7 +122,8 @@ void Envelope_Process(Envelope *env, float *buffer)
 				break;
 			case ENV_RELEASE:
 				level -= release_step;
-				if (level <= 0.0f) {
+				if (level <= 0.0f)
+				{
 					level = 0.0f;
 					state = ENV_IDLE;
 				}

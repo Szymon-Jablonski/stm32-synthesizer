@@ -19,14 +19,13 @@
 
 /* USB clock, voltage detector and OTG_HS IRQ - the CubeMX MSP code.
  * HAL_HCD_Init() is not used: TinyUSB drives the USB core itself. */
-
 static void usb_hw_init(void)
 {
-	HCD_HandleTypeDef hcd = { .Instance = USB_OTG_HS};
+	HCD_HandleTypeDef hcd = { .Instance = USB_OTG_HS };
 	HAL_HCD_MspInit(&hcd);
 }
 
-static void handle_usb_packet(const uint8_t *usb_packet)
+static void handle_usb_packet(const uint8_t usb_packet[4])
 {
 	MidiEvent event;
 	MidiEvent_Parse(&event, usb_packet);
@@ -36,7 +35,8 @@ static void handle_usb_packet(const uint8_t *usb_packet)
 }
 
 /*** TASK ***/
-void midi_task(void *argument)
+
+void midi_task_entry(void *argument)
 {
 	(void)argument;
 
@@ -51,8 +51,8 @@ void midi_task(void *argument)
 
 	for (;;)
 	{
-		// Sleeps until the OTG_HS IRQ queues a USB event.
-		// Enumeration and all tuh_*_cb() callbacks below run inside this call.
+		/* Sleeps until the OTG_HS IRQ queues a USB event.
+		 * Enumeration and all tuh_*_cb() callbacks below run inside this call. */
 		tuh_task();
 	}
 }
@@ -74,4 +74,20 @@ void tuh_midi_rx_cb(uint8_t idx, uint32_t xferred_bytes)
 	}
 }
 
-// TODO: tuh_midi_umount_cb() - all notes off when the keyboard is unplugged
+void tuh_midi_umount_cb(uint8_t idx)
+{
+	(void)idx;
+
+	// Note Offs of held keys will never arrive -> release everything
+	const MidiEvent event = { .type = MIDI_ALL_NOTES_OFF };
+	MidiQueue_Push(&event);
+}
+
+/* Keyboard unplugged: TinyUSB frees its channels only in software. Flush the
+ * USB core FIFOs and halt all channels, as ST's host stack does on disconnect,
+ * so the next enumeration starts on a clean core. */
+void tuh_umount_cb(uint8_t daddr)
+{
+	(void)daddr;
+	USB_StopHost(USB_OTG_HS);	// TODO: replace with the TinyUSB-only fix once tested on hardware
+}
