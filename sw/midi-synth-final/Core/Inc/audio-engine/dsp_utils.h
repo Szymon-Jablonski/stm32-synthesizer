@@ -54,7 +54,7 @@ static inline float poly_blep(float phase, float phase_inc, float inv_phase_inc)
 	if (phase > 1.0f - phase_inc)	// sample right before the edge
 	{
 		const float pos = (phase - 1.0f) * inv_phase_inc;
-		return pos * pos + pos + 1.0f;	// (1+pos)^2
+		return pos * pos + pos + pos + 1.0f;	// (1+pos)^2
 	}
 	return 0.0f;
 }
