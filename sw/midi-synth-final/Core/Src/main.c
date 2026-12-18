@@ -62,7 +62,7 @@ const osThreadAttr_t defaultTask_attributes = {
   .cb_size = sizeof(defaultTaskControlBlock),
   .stack_mem = &defaultTaskBuffer[0],
   .stack_size = sizeof(defaultTaskBuffer),
-  .priority = (osPriority_t) osPriorityNormal,
+  .priority = (osPriority_t) osPriorityBelowNormal,
 };
 /* Definitions for audioTask */
 osThreadId_t audioTaskHandle;
@@ -98,7 +98,7 @@ const osThreadAttr_t uiTask_attributes = {
   .cb_size = sizeof(uiTaskControlBlock),
   .stack_mem = &uiTaskBuffer[0],
   .stack_size = sizeof(uiTaskBuffer),
-  .priority = (osPriority_t) osPriorityBelowNormal,
+  .priority = (osPriority_t) osPriorityNormal,
 };
 /* USER CODE BEGIN PV */
 

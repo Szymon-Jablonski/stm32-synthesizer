@@ -10,6 +10,17 @@
 #include <stddef.h> // NULL
 #include <math.h>	// powf, exp2f
 
+#if SYNTH_TEST_MODE
+#include "synth_test.h"
+
+/* Initial values = "no override"; see synth_test.h */
+volatile SynthTest synth_test = {
+	.naive = 0, .noise = 0, .note = 0,
+	.cutoff_hz = 0.0f, .resonance = -1.0f, .filter_mode = 0xFFu,
+	.sustain = -1.0f, .master_volume = 0.0f
+};
+#endif
+
 #define DB_PER_OCTAVE	6.0206f		// 20*log10(2): gain change of one doubling
 
 /*** PRIVATE FUNCTIONS ***/
@@ -124,6 +135,40 @@ static void apply_output_gain(AudioEngine *engine, float *buffer, float gain_end
 	engine->output_gain = gain_end;
 }
 
+#if SYNTH_TEST_MODE
+/* Once per block: apply the synth_test fields that changed since the last block.
+ * naive and noise are read directly by the oscillators. */
+static void apply_test_settings(AudioEngine *engine)
+{
+	static SynthTest applied = {
+		.naive = 0, .noise = 0, .note = 0,
+		.cutoff_hz = 20000.0f, .resonance = 0.2929f, .filter_mode = 0xFFu,
+		.sustain = 1.0f, .master_volume = 0.0f
+	};
+	const SynthTest t = synth_test;	// one consistent copy (debugger may write meanwhile)
+
+	if (t.note != applied.note)
+	{
+		if (applied.note != 0)
+			AudioEngine_NoteOff(engine, (uint8_t)applied.note);
+		if (t.note != 0 && t.note < 128u)
+			AudioEngine_NoteOn(engine, (uint8_t)t.note, 127u);
+	}
+	if (t.cutoff_hz != applied.cutoff_hz && t.cutoff_hz > 0.0f)
+		AudioEngine_SetCutoff(engine, t.cutoff_hz);
+	if (t.resonance != applied.resonance && t.resonance >= 0.0f)
+		AudioEngine_SetResonance(engine, t.resonance);
+	if (t.filter_mode != applied.filter_mode && t.filter_mode < FILTER_NUM_MODES)
+		AudioEngine_SetFilterMode(engine, (FilterMode)t.filter_mode);
+	if (t.sustain != applied.sustain && t.sustain >= 0.0f)
+		AudioEngine_SetSustain(engine, t.sustain);
+	if (t.master_volume != applied.master_volume && t.master_volume > 0.0f)
+		engine->master_volume = t.master_volume;	// ramped by apply_output_gain()
+
+	applied = t;
+}
+#endif
+
 /*** PUBLIC API ***/
 
 void AudioEngine_Init(AudioEngine *engine)
@@ -131,7 +176,7 @@ void AudioEngine_Init(AudioEngine *engine)
 	for (uint32_t i = 0; i < AUDIO_NUM_VOICES; i++)
 		Voice_Init(&engine->voices[i]);
 	Lfo_Init(&engine->lfo);
-	engine->master_volume = 0.1f;
+	engine->master_volume = 0.03f;
 	engine->output_gain = engine->master_volume;
 	engine->note_on_count = 0;
 
@@ -377,6 +422,9 @@ void AudioEngine_SetLfoDepth(AudioEngine *engine, float depth)
 
 void AudioEngine_Process(AudioEngine *engine, float *dac_buffer)
 {
+#if SYNTH_TEST_MODE
+	apply_test_settings(engine);
+#endif
 	const float tremolo = apply_lfo(engine);
 
 	for (uint32_t i = 0; i < AUDIO_BLOCK_SIZE; i++)

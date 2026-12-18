@@ -9,6 +9,15 @@
 #include "config.h"
 #include "dsp_utils.h"
 
+/* Gain of the PolyBLEP / PolyBLAMP corrections: 1 = band-limited, 0 = trivial waveform.
+ * Constant 1 in the normal build, so the compiler removes the multiplications. */
+#if SYNTH_TEST_MODE
+#include "synth_test.h"
+#define BAND_LIMIT	(synth_test.naive ? 0.0f : 1.0f)
+#else
+#define BAND_LIMIT	1.0f
+#endif
+
 /*** PRIVATE FUNCTIONS ***/
 
 static void update_phase_increment(Oscillator *osc)
@@ -38,11 +47,12 @@ static void generate_saw(Oscillator *osc, float *output_buffer)
 	const float phase_increment = osc->phase_increment;
 	const float inv_phase_increment = 1.0f / phase_increment;
 	const float amplitude = osc->amplitude;
+	const float band_limit = BAND_LIMIT;
 
 	for (uint32_t i = 0; i < AUDIO_BLOCK_SIZE; i++)
 	{
 		float sample = 2.0f * phase - 1.0f; // y=2x-1, x = [0, 1) - naive saw generation
-		sample -= poly_blep(phase, phase_increment, inv_phase_increment);
+		sample -= band_limit * poly_blep(phase, phase_increment, inv_phase_increment);
 		output_buffer[i] = amplitude * sample;
 		phase = wrap_phase(phase + phase_increment);
 	}
@@ -57,13 +67,14 @@ static void generate_square(Oscillator *osc, float *output_buffer)
 	const float inv_phase_increment = 1.0f / phase_increment;
 	const float amplitude = osc->amplitude;
 	const float pulse_width = osc->pulse_width;
+	const float band_limit = BAND_LIMIT;
 
 	for (uint32_t i = 0; i < AUDIO_BLOCK_SIZE; i++)
 	{
 		const float phase_from_fall = wrap_phase(phase + 1.0f - pulse_width);
 		float sample = (phase < pulse_width) ? 1.0f : -1.0f;
-		sample += poly_blep(phase, 			 phase_increment, inv_phase_increment);
-		sample -= poly_blep(phase_from_fall, phase_increment, inv_phase_increment);
+		sample += band_limit * poly_blep(phase, 			 phase_increment, inv_phase_increment);
+		sample -= band_limit * poly_blep(phase_from_fall, phase_increment, inv_phase_increment);
 		output_buffer[i] = amplitude * sample;
 		phase = wrap_phase(phase + phase_increment);
 	}
@@ -80,7 +91,7 @@ static void generate_triangle(Oscillator *osc, float *output_buffer)
 
 	/* Slope is +/-4 per cycle = +/-4*phase_inc per sample, so each corner changes
 	 * the slope by 8*phase_inc. poly_blamp() is normalized to a change of 2. */
-	const float corner_scale = 4.0f * phase_increment;
+	const float corner_scale = BAND_LIMIT * 4.0f * phase_increment;
 
 	for (uint32_t i = 0; i < AUDIO_BLOCK_SIZE; i++)
 	{
@@ -95,6 +106,24 @@ static void generate_triangle(Oscillator *osc, float *output_buffer)
 
 	osc->phase = phase;
 }
+
+#if SYNTH_TEST_MODE
+/* White noise for the filter measurement: xorshift32, uniform in [-1, 1).
+ * One generator shared by all voices - enough for a test signal. */
+static void generate_noise(Oscillator *osc, float *output_buffer)
+{
+	static uint32_t state = 2463534242u;	// any non-zero seed
+	const float amplitude = osc->amplitude;
+
+	for (uint32_t i = 0; i < AUDIO_BLOCK_SIZE; i++)
+	{
+		state ^= state << 13;
+		state ^= state >> 17;
+		state ^= state << 5;
+		output_buffer[i] = amplitude * ((float)(int32_t)state * (1.0f / 2147483648.0f));
+	}
+}
+#endif
 
 /*** PUBLIC API ***/
 
@@ -140,6 +169,14 @@ void Oscillator_Reset(Oscillator *osc)
 
 void Oscillator_Process(Oscillator *osc, float *osc_buffer)
 {
+#if SYNTH_TEST_MODE
+	if (synth_test.noise)
+	{
+		generate_noise(osc, osc_buffer);
+		return;
+	}
+#endif
+
 	switch (osc->type)
 	{
 		case OSC_SINE:

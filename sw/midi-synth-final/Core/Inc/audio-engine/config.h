@@ -15,6 +15,12 @@
 #define AUDIO_NUM_VOICES			8u
 #define TUNING_A4_FREQ_HZ			440.0f
 
+/* 1 = build with the measurement hooks of synth_test.h (naive oscillators, noise
+ * source, parameters set from Live Expressions). 0 = normal firmware. */
+#ifndef SYNTH_TEST_MODE
+#define SYNTH_TEST_MODE				1
+#endif
+
 /* MIDI CC map: controller numbers sent by the keyboard knobs and pads */
 #define CC_OSC_SINE					20u			// pad
 #define CC_OSC_SAW					21u			// pad
